@@ -195,6 +195,65 @@
       font-size: 13px; font-weight: 800; z-index: 200; display: none;
       max-width: 92%; text-align: center; box-shadow: 0 8px 22px rgba(0,0,0,0.28);
     }
+  
+    /* وحدة خريطة المسار التفاعلية للمعلم V3 */
+    .stu-head-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .path-btn {
+      border: 1px solid rgba(15, 81, 50, 0.28); background: var(--primary-soft); color: var(--primary);
+      padding: 4px 9px; border-radius: 999px; font-family: inherit;
+      font-size: 11.5px; font-weight: 800; cursor: pointer; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .path-btn.has-prog { background: var(--gold-soft); color: #8c6209; border-color: rgba(197, 155, 39, 0.55); }
+    .path-modal-bg {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.58); backdrop-filter: blur(2px);
+      z-index: 160; display: none; align-items: flex-end; justify-content: center;
+    }
+    .path-modal-bg.open { display: flex; }
+    .path-sheet {
+      width: 100%; max-width: 680px; max-height: 88vh; background: var(--surface);
+      border-radius: 20px 20px 0 0; border-top: 3px solid var(--gold);
+      display: flex; flex-direction: column; overflow: hidden;
+      box-shadow: 0 -10px 34px rgba(0,0,0,0.28);
+    }
+    .path-sheet-head {
+      padding: 13px 15px; border-bottom: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: var(--surface-2);
+    }
+    .path-sheet-body { padding: 12px 14px; overflow-y: auto; flex: 1; }
+    .path-sheet-foot {
+      padding: 10px 14px; border-top: 1px solid var(--border); background: var(--surface);
+      display: flex; gap: 8px; align-items: center;
+    }
+    .pm-tip {
+      background: var(--gold-soft); border: 1px solid rgba(197,155,39,0.45);
+      color: #7c5210; border-radius: 10px; padding: 7px 10px; font-size: 11.5px; font-weight: 800;
+      margin-bottom: 10px; line-height: 1.5;
+    }
+    .pm-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+    .pm-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .pm-tile {
+      border: 1.5px solid var(--border); background: var(--surface-2); color: var(--text);
+      border-radius: 11px; padding: 8px 6px; text-align: center; cursor: pointer;
+      font-family: inherit; display: flex; flex-direction: column; align-items: center; gap: 2px;
+      transition: 0.12s;
+    }
+    .pm-tile.st-1 { border-color: var(--info); background: var(--info-soft); }
+    .pm-tile.st-2 { border-color: var(--gold); background: linear-gradient(155deg, var(--gold-soft), var(--primary-soft)); }
+    .pm-stage-title {
+      font-size: 12.2px; font-weight: 900; color: var(--primary);
+      background: var(--surface-2); border-right: 3px solid var(--gold);
+      padding: 6px 9px; border-radius: 8px; margin: 11px 0 7px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .pm-q-bar { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 9px; }
+    .pm-q-btn {
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--muted);
+      padding: 5px 9px; border-radius: 8px; font-family: inherit; font-size: 11.5px; font-weight: 800; cursor: pointer;
+    }
+    .pm-q-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
   </style>
 </head>
 <body>
@@ -414,7 +473,10 @@
                     <div class="stu-name">${escHtml(st.student_name)}</div>
                     ${st.last_new ? `<div class="stu-last">آخر إنجاز: ${escHtml(st.last_new)}</div>` : ''}
                   </div>
-                  <span class="pts-badge ${pts < 0 ? 'neg' : ''}">${pts > 0 ? '+' + pts : pts} نقطة</span>
+                  <div class="stu-head-right">
+                    ${s.show_path_map !== false ? renderStudentPathBtn(circle, st) : ''}
+                    <span class="pts-badge ${pts < 0 ? 'neg' : ''}">${pts > 0 ? '+' + pts : pts} نقطة</span>
+                  </div>
                 </div>
 
                 <div class="att-grid">
@@ -683,5 +745,345 @@
 
     loadData();
   </script>
+
+  <!-- نافذة تحديث خريطة المسار السريعة للمعلم (V3) -->
+  <div id="pathModalBg" class="path-modal-bg" onclick="if(event.target===this) closePathModal()">
+    <div class="path-sheet">
+      <div class="path-sheet-head">
+        <div>
+          <div id="pmTitle" style="font-size:15px;font-weight:900;color:var(--primary);">🗺️ خريطة المسار</div>
+          <div id="pmSub" style="font-size:11.5px;color:var(--muted);font-weight:700;"></div>
+        </div>
+        <button type="button" class="btn-mini" onclick="closePathModal()">✕ إغلاق</button>
+      </div>
+      <div id="pmBody" class="path-sheet-body"></div>
+      <div class="path-sheet-foot">
+        <button type="button" class="save-btn" id="pmSaveBtn" style="flex:1;" onclick="savePathModalToCloud()">💾 حفظ تقدّم المسار في غوغل شيت</button>
+        <button type="button" class="btn-mini" onclick="closePathModal()">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       وحدة خريطة المسارات الخمسة للمعلم (V3 — متطابقة 100% مع V2 Pro والجواز V3.11)
+       ========================================================================= */
+    const PM_JUZ_NAMES = [
+      'الم','سيقول','تلك الرسل','لن تنالوا','والمحصنات',
+      'لا يحب الله','وإذا سمعوا','ولو أننا','قال الملأ','واعلموا',
+      'يعتذرون','وما من دابة','وما أبرئ','ربما','سبحان الذي',
+      'قال ألم','اقترب للناس','قد أفلح','وقال الذين','أمن خلق',
+      'اتل ما أوحي','ومن يقنت','وما لي','فمن أظلم','إليه يرد',
+      'حم','قال فما خطبكم','قد سمع الله','تبارك الذي','عمّ يتساءلون'
+    ];
+    const PM_RASHIDI = [
+      { id:'r1', num:1, title:'الحروف الهجائية' }, { id:'r2', num:2, title:'أشكال الحروف' },
+      { id:'r3', num:3, title:'حركة الفتحة' }, { id:'r4', num:4, title:'حركة الكسرة' },
+      { id:'r5', num:5, title:'حركة الضمة' }, { id:'r6', num:6, title:'السكون والقلقلة' },
+      { id:'r7', num:7, title:'المد بالألف' }, { id:'r8', num:8, title:'المد بالياء' },
+      { id:'r9', num:9, title:'المد بالواو' }, { id:'r10', num:10, title:'التنوين بأنواعه' },
+      { id:'r11', num:11, title:'الشدة مع الحركات' }, { id:'r12', num:12, title:'اللام القمرية والشمسية' },
+      { id:'r13', num:13, title:'همزة الوصل والقطع' }, { id:'r14', num:14, title:'التاء المربوطة والمفتوحة' },
+      { id:'r15', num:15, title:'القراءة المسترسلة' }, { id:'r16', num:16, title:'الاختبار الختامي' }
+    ];
+    const PM_TAJWEED = [
+      { id:'t1', num:1, stage:1, title:'المقدمة ومبادئ التجويد' },
+      { id:'t2', num:2, stage:1, title:'الاستعاذة والبسملة' },
+      { id:'t3', num:3, stage:1, title:'النون الساكنة والتنوين (1)' },
+      { id:'t4', num:4, stage:1, title:'النون الساكنة والتنوين (2)' },
+      { id:'t5', num:5, stage:1, title:'المشددتان والغنة' },
+      { id:'t6', num:6, stage:1, title:'أحكام الميم الساكنة' },
+      { id:'t7', num:7, stage:1, title:'أحكام اللامات السواكن' },
+      { id:'t8', num:8, stage:2, title:'المد الأصلي وملحقاته' },
+      { id:'t9', num:9, stage:2, title:'المد الفرعي بسبب الهمز' },
+      { id:'t10', num:10, stage:2, title:'المد الفرعي بسبب السكون' },
+      { id:'t11', num:11, stage:2, title:'مخارج الحروف (1)' },
+      { id:'t12', num:12, stage:2, title:'مخارج الحروف (2)' },
+      { id:'t13', num:13, stage:2, title:'الصفات المتضادة' },
+      { id:'t14', num:14, stage:2, title:'الصفات غير المتضادة' },
+      { id:'t15', num:15, stage:2, title:'التفخيم والترقيق' },
+      { id:'t16', num:16, stage:3, title:'أحكام الراء' },
+      { id:'t17', num:17, stage:3, title:'الإدغام وعلاقات الحروف' },
+      { id:'t18', num:18, stage:3, title:'التقاء الساكنين وهمزة الوصل' },
+      { id:'t19', num:19, stage:3, title:'الوقف والابتداء' },
+      { id:'t20', num:20, stage:3, title:'السكت والروم والإشمام' },
+      { id:'t21', num:21, stage:3, title:'هاء الكناية والرسم العثماني' },
+      { id:'t22', num:22, stage:3, title:'كلمات خاصة برواية حفص' }
+    ];
+    const PM_TASIS_PARTS = [
+      { id:'p_amma', stage:1, juzNum:30, title:'تلاوة جزء عمّ', range:'الأبحاث 1–7' },
+      { id:'p_tabarak', stage:2, juzNum:29, title:'تلاوة جزء تبارك', range:'الأبحاث 8–15' },
+      { id:'p_qadsamia', stage:3, juzNum:28, title:'تلاوة جزء قد سمع', range:'الأبحاث 16–22' }
+    ];
+    const PM_TRACK_META = {
+      rashidi: { name:'الجزء الرشيدي (16 محطة)', total:16, unit:'محطة', icon:'📖' },
+      tasis:   { name:'التأسيس لختمة الضبط (عمّ•تبارك•قد سمع + التجويد)', total:25, unit:'وحدة', icon:'🌱' },
+      tilawah: { name:'ختمة الضبط والإتقان (60 حزباً)', total:60, unit:'حزباً', icon:'📜' },
+      hifz:    { name:'الحفّاظ — حفظ القرآن الكريم (30 جزءاً)', total:30, unit:'جزءاً', icon:'🕋' },
+      tajweed: { name:'التجويد الخاص — كفاية المريد (22 بحثاً)', total:22, unit:'بحثاً', icon:'🎙️' }
+    };
+
+    const pmState = { studentId: '', circleId: '', draft: null, trackOverride: '', hizbQuarter: 'q1' };
+
+    function pmNormAr(s) {
+      return String(s || '').replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[.,\/\\\-_:؛،«»"'()]/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+    function pmInferTrack(track, circleName) {
+      const comb = pmNormAr(`${track || ''} ${circleName || ''}`);
+      if (!comb) return '';
+      if (/رشيد|تهج|براعم العربيه/.test(comb)) return 'rashidi';
+      if (/تاسيس|(?:^|\s)(?:جزء\s+)?عم(?:\s|$)|تبارك|قد\s*سمع/.test(comb)) return 'tasis';
+      if (/ختم|ضبط|اتقان|تلاو|حزب|احزاب/.test(comb) && !/حفظ|حفاظ/.test(comb)) return 'tilawah';
+      if (/حفاظ|حفظ/.test(comb)) return 'hifz';
+      if (/تجويد|كفاي|مخارج|صفات/.test(comb)) return 'tajweed';
+      return '';
+    }
+    function pmEnsureMap(pm) {
+      const src = (pm && typeof pm === 'object') ? pm : {};
+      return {
+        trackType: src.trackType || 'auto',
+        order: src.order === 'desc' ? 'desc' : 'asc',
+        tilawahOrder: src.tilawahOrder === 'desc' ? 'desc' : 'asc',
+        juz: { ...(src.juz || {}) },
+        rashidi: { ...(src.rashidi || {}) },
+        tasisParts: { ...(src.tasisParts || {}) },
+        tajweed: { ...(src.tajweed || {}) },
+        tilawah: { ...(src.tilawah || {}) },
+        notes: src.notes || ''
+      };
+    }
+    function pmResolveTrack(circle, st, draftMap) {
+      const valid = ['rashidi', 'tasis', 'tilawah', 'hifz', 'tajweed'];
+      const dMap = draftMap || st.path_map;
+      if (dMap && valid.includes(dMap.trackType)) return dMap.trackType;
+      if (st.student_track && valid.includes(st.student_track)) return st.student_track;
+      const inferredFromStu = pmInferTrack(st.student_track, '');
+      if (inferredFromStu) return inferredFromStu;
+      return pmInferTrack(circle.track, circle.circle_name) || 'unassigned';
+    }
+    function pmCountProgress(trackType, pm) {
+      const map = pmEnsureMap(pm);
+      let done = 0;
+      if (trackType === 'rashidi') PM_RASHIDI.forEach(x => { if (Number(map.rashidi[x.id]) === 2) done++; });
+      else if (trackType === 'tasis') {
+        PM_TASIS_PARTS.forEach(p => { if (Number(map.tasisParts[p.id]) === 2) done++; });
+        PM_TAJWEED.forEach(t => { if (Number(map.tajweed[t.id]) === 2) done++; });
+      } else if (trackType === 'tajweed') PM_TAJWEED.forEach(t => { if (Number(map.tajweed[t.id]) === 2) done++; });
+      else if (trackType === 'tilawah') { for (let i = 1; i <= 60; i++) if (Number(map.tilawah['h' + i]) === 2) done++; }
+      else if (trackType === 'hifz') { for (let i = 1; i <= 30; i++) if (Number(map.juz[String(i)]) === 2) done++; }
+      const total = PM_TRACK_META[trackType]?.total || 0;
+      return { done, total, pct: total ? Math.round((done / total) * 100) : 0 };
+    }
+
+    function renderStudentPathBtn(circle, st) {
+      const tType = pmResolveTrack(circle, st);
+      const pr = pmCountProgress(tType, st.path_map);
+      const label = (tType === 'unassigned') ? '🗺️ المسار' : `🗺️ ${pr.done}/${pr.total}`;
+      return `<button type="button" class="path-btn ${pr.done > 0 ? 'has-prog' : ''}" onclick="openPathModal('${escHtml(st.student_id)}')">${label}</button>`;
+    }
+
+    function openPathModal(studentId) {
+      const { circle } = getActiveForm();
+      const st = circle.students.find(x => x.student_id === studentId);
+      if (!st) return;
+      pmState.studentId = studentId;
+      pmState.circleId = circle.circle_id;
+      pmState.draft = pmEnsureMap(st.path_map);
+      if (st.student_track && pmState.draft.trackType === 'auto') {
+        pmState.draft.trackType = st.student_track;
+      }
+      pmState.hizbQuarter = 'q1';
+      renderPathModal();
+      document.getElementById('pathModalBg').classList.add('open');
+    }
+
+    function closePathModal() {
+      document.getElementById('pathModalBg').classList.remove('open');
+    }
+
+    function pmSetTrack(val) {
+      pmState.draft.trackType = val;
+      renderPathModal();
+    }
+
+    function pmCycle(kind, key) {
+      const map = kind === 'rashidi' ? pmState.draft.rashidi
+                : (kind === 'tasisParts' ? pmState.draft.tasisParts
+                : (kind === 'tajweed' ? pmState.draft.tajweed
+                : (kind === 'tilawah' ? pmState.draft.tilawah : pmState.draft.juz)));
+      map[String(key)] = ((Number(map[String(key)]) || 0) + 1) % 3;
+      renderPathModal();
+    }
+
+    function pmSetQuarter(q) { pmState.hizbQuarter = q; renderPathModal(); }
+
+    function renderPathModal() {
+      const { circle } = getActiveForm();
+      const st = circle.students.find(x => x.student_id === pmState.studentId);
+      if (!st || !pmState.draft) return;
+
+      const tType = pmResolveTrack(circle, st, pmState.draft);
+      const pr = pmCountProgress(tType, pmState.draft);
+      const meta = PM_TRACK_META[tType];
+
+      document.getElementById('pmTitle').textContent = `🗺️ مسار: ${st.student_name}`;
+      document.getElementById('pmSub').textContent = meta
+        ? `${meta.icon} ${meta.name} — المُتقَن: ${pr.done}/${pr.total} (${pr.pct}%)`
+        : 'اختر المسار المناسب لهذا الطالب من القائمة أدناه';
+
+      let gridHtml = '';
+      if (tType === 'unassigned') {
+        gridHtml = `<div style="text-align:center;padding:24px 10px;color:var(--muted);font-weight:800;">
+          ⚠️ هذه الحلقة مختلطة أو لم يُحدَّد مسارها بعد؛ اختر مسار الطالب من القائمة أعلاه لتظهر خريطته فوراً.
+        </div>`;
+      } else if (tType === 'rashidi') {
+        gridHtml = `<div class="pm-grid-2">${PM_RASHIDI.map(m => {
+          const v = Number(pmState.draft.rashidi[m.id]) || 0;
+          return `<button type="button" class="pm-tile st-${v}" onclick="pmCycle('rashidi','${m.id}')">
+            <small style="color:var(--muted);font-weight:800;">المحطة ${m.num}</small>
+            <b style="font-size:12.5px;">${m.title}</b>
+            <span style="font-size:11px;font-weight:800;">${v === 2 ? '✅ مُتقَن' : (v === 1 ? '⏳ قيد الإتقان' : '○ قادم')}</span>
+          </button>`;
+        }).join('')}</div>`;
+      } else if (tType === 'tasis') {
+        const stages = [
+          { title: '🌱 المرحلة 1: عمّ + التجويد (1–7)', list: PM_TAJWEED.slice(0, 7) },
+          { title: '⚖️ المرحلة 2: تبارك + التجويد (8–15)', list: PM_TAJWEED.slice(7, 15) },
+          { title: '👑 المرحلة 3: قد سمع + التجويد (16–22)', list: PM_TAJWEED.slice(15, 22) }
+        ];
+        gridHtml = `
+          <div style="font-size:12px;font-weight:900;color:var(--primary);margin-bottom:6px;">📖 الأجزاء التأسيسية الثلاثة (تلاوة على الحاضر):</div>
+          <div class="pm-grid-3" style="margin-bottom:10px;">
+            ${PM_TASIS_PARTS.map(p => {
+              const v = Number(pmState.draft.tasisParts[p.id]) || 0;
+              return `<button type="button" class="pm-tile st-${v}" onclick="pmCycle('tasisParts','${p.id}')">
+                <small style="color:var(--muted);font-weight:800;">جزء ${p.juzNum}</small>
+                <b style="font-size:12.5px;">${p.title}</b>
+                <small style="color:var(--muted);font-size:10px;">${p.range}</small>
+                <span style="font-size:11px;font-weight:800;">${v === 2 ? '✅ مُتقَن' : (v === 1 ? '⏳ جاري' : '○ قادم')}</span>
+              </button>`;
+            }).join('')}
+          </div>
+          ${stages.map(sg => `
+            <div class="pm-stage-title">
+              <span>${sg.title}</span>
+              <span>${sg.list.filter(t => Number(pmState.draft.tajweed[t.id]) === 2).length}/${sg.list.length}</span>
+            </div>
+            <div class="pm-grid-2">
+              ${sg.list.map(t => {
+                const v = Number(pmState.draft.tajweed[t.id]) || 0;
+                return `<button type="button" class="pm-tile st-${v}" onclick="pmCycle('tajweed','${t.id}')">
+                  <small style="color:var(--muted);font-weight:800;">بحث ${t.num}</small>
+                  <b style="font-size:12px;">${t.title}</b>
+                  <span style="font-size:10.8px;font-weight:800;">${v === 2 ? '✅ مُتقَن' : (v === 1 ? '⏳ جاري' : '○ قادم')}</span>
+                </button>`;
+              }).join('')}
+            </div>
+          `).join('')}
+        `;
+      } else if (tType === 'tajweed') {
+        gridHtml = `<div class="pm-grid-2">${PM_TAJWEED.map(t => {
+          const v = Number(pmState.draft.tajweed[t.id]) || 0;
+          return `<button type="button" class="pm-tile st-${v}" onclick="pmCycle('tajweed','${t.id}')">
+            <small style="color:var(--muted);font-weight:800;">البحث ${t.num}</small>
+            <b style="font-size:12px;">${t.title}</b>
+            <span style="font-size:10.8px;font-weight:800;">${v === 2 ? '✅ مُتقَن' : (v === 1 ? '⏳ جاري' : '○ قادم')}</span>
+          </button>`;
+        }).join('')}</div>`;
+      } else if (tType === 'tilawah') {
+        const q = pmState.hizbQuarter;
+        const ranges = { q1: [1, 15], q2: [16, 30], q3: [31, 45], q4: [46, 60] };
+        const [fromH, toH] = ranges[q] || [1, 15];
+        const tiles = [];
+        for (let h = fromH; h <= toH; h++) {
+          const id = 'h' + h, v = Number(pmState.draft.tilawah[id]) || 0;
+          const juz = Math.ceil(h / 2), half = (h % 2 === 1) ? 'نصف 1' : 'نصف 2';
+          tiles.push(`<button type="button" class="pm-tile st-${v}" onclick="pmCycle('tilawah','${id}')">
+            <small style="color:var(--muted);font-weight:800;">ج${juz} • ${half}</small>
+            <b style="font-size:13px;">حزب ${h}</b>
+            <span style="font-size:10.8px;font-weight:800;">${v === 2 ? '✅ مُتقَن' : (v === 1 ? '⏳ جاري' : '○ قادم')}</span>
+          </button>`);
+        }
+        gridHtml = `
+          <div class="pm-q-bar">
+            <button type="button" class="pm-q-btn ${q === 'q1' ? 'active' : ''}" onclick="pmSetQuarter('q1')">الأحزاب 1–15</button>
+            <button type="button" class="pm-q-btn ${q === 'q2' ? 'active' : ''}" onclick="pmSetQuarter('q2')">الأحزاب 16–30</button>
+            <button type="button" class="pm-q-btn ${q === 'q3' ? 'active' : ''}" onclick="pmSetQuarter('q3')">الأحزاب 31–45</button>
+            <button type="button" class="pm-q-btn ${q === 'q4' ? 'active' : ''}" onclick="pmSetQuarter('q4')">الأحزاب 46–60</button>
+          </div>
+          <div class="pm-grid-3">${tiles.join('')}</div>
+        `;
+      } else {
+        const tiles = [];
+        for (let j = 1; j <= 30; j++) {
+          const v = Number(pmState.draft.juz[String(j)]) || 0;
+          tiles.push(`<button type="button" class="pm-tile st-${v}" onclick="pmCycle('hifz','${j}')">
+            <small style="color:var(--muted);font-weight:800;">الجزء ${j}</small>
+            <b style="font-size:12.5px;">${PM_JUZ_NAMES[j - 1]}</b>
+            <span style="font-size:10.8px;font-weight:800;">${v === 2 ? '✅ مُتقَن' : (v === 1 ? '⏳ جاري' : '○ قادم')}</span>
+          </button>`);
+        }
+        gridHtml = `<div class="pm-grid-3">${tiles.join('')}</div>`;
+      }
+
+      document.getElementById('pmBody').innerHTML = `
+        <div class="pm-tip">
+          💡 انقر على البطاقة لتبديل الحالة: <b>○ قادم ⟵ ⏳ قيد الإتقان ⟵ ✅ مُتقَن</b>.<br>
+          يُرجى عدم التحويل إلى (✅ مُتقَن) إلا بعد التحقق الفعلي من ضبط الطالب.
+        </div>
+        <div style="margin-bottom:10px;">
+          <select class="inp" onchange="pmSetTrack(this.value)">
+            <option value="auto" ${pmState.draft.trackType === 'auto' ? 'selected' : ''}>✨ مسار الحلقة التلقائي (${escHtml(circle.track || circle.circle_name)})</option>
+            <option value="rashidi" ${pmState.draft.trackType === 'rashidi' ? 'selected' : ''}>📖 الجزء الرشيدي لتعليم قواعد القراءة العربية السليمة (16 محطة)</option>
+            <option value="tasis" ${pmState.draft.trackType === 'tasis' ? 'selected' : ''}>🌱 التأسيس لختمة الضبط (عمّ•تبارك•قد سمع + 22 بحثاً)</option>
+            <option value="tilawah" ${pmState.draft.trackType === 'tilawah' ? 'selected' : ''}>📜 ختمة الضبط والإتقان (60 حزباً)</option>
+            <option value="hifz" ${pmState.draft.trackType === 'hifz' ? 'selected' : ''}>🕋 الحفّاظ — حفظ القرآن الكريم من البقرة (30 جزءاً)</option>
+            <option value="tajweed" ${pmState.draft.trackType === 'tajweed' ? 'selected' : ''}>🎙️ التجويد الخاص — كفاية المريد (22 بحثاً)</option>
+          </select>
+        </div>
+        ${gridHtml}
+      `;
+    }
+
+    async function savePathModalToCloud() {
+      const btn = document.getElementById('pmSaveBtn');
+      const oldTxt = btn.textContent;
+      btn.disabled = true; btn.textContent = '⏳ جاري الحفظ في غوغل شيت...';
+
+      try {
+        const payload = {
+          action: 'updateStudentPath',
+          teacher_id: appState.teacherId,
+          circle_id: pmState.circleId,
+          student_id: pmState.studentId,
+          student_track: pmState.draft.trackType === 'auto' ? '' : pmState.draft.trackType,
+          path_map: pmState.draft
+        };
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.message || 'تعذر الحفظ');
+
+        // تحديث النسخة المحلية في الذاكرة دون فقدان بيانات التقرير اليومي غير المحفوظة بعد
+        const { circle } = getActiveForm();
+        const st = circle.students.find(x => x.student_id === pmState.studentId);
+        if (st) {
+          st.path_map = data.path_map || pmState.draft;
+          if (pmState.draft.trackType !== 'auto') st.student_track = pmState.draft.trackType;
+        }
+        closePathModal();
+        renderApp();
+        showToast('✅ ' + (data.message || 'تم حفظ تقدّم خريطة المسار بنجاح!'), 3600);
+      } catch (err) {
+        showToast('❌ ' + err.message, 4200);
+      } finally {
+        btn.disabled = false; btn.textContent = oldTxt;
+      }
+    }
+  </script>
+
 </body>
 </html>
