@@ -196,7 +196,7 @@
       max-width: 92%; text-align: center; box-shadow: 0 8px 22px rgba(0,0,0,0.28);
     }
   
-    /* وحدة خريطة المسار التفاعلية للمعلم V3 */
+    /* وحدة خريطة المسار التفاعلية للمعلم V4 (المسارات السبعة وأوجه مصحف المدينة) */
     .stu-head-right { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
     .path-btn {
       border: 1px solid rgba(15, 81, 50, 0.28); background: var(--primary-soft); color: var(--primary);
@@ -245,7 +245,7 @@
       font-size: 12.2px; font-weight: 900; color: var(--primary);
       background: var(--surface-2); border-right: 3px solid var(--gold);
       padding: 6px 9px; border-radius: 8px; margin: 11px 0 7px;
-      display: flex; justify-content: space-between; align-items: center;
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
     }
     .pm-q-bar { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 9px; }
     .pm-q-btn {
@@ -746,7 +746,7 @@
     loadData();
   </script>
 
-  <!-- نافذة تحديث خريطة المسار السريعة للمعلم (V3) -->
+  <!-- نافذة تحديث خريطة المسار السريعة للمعلم (V4 — أوجه مصحف المدينة وفصل أجزاء التأسيس) -->
   <div id="pathModalBg" class="path-modal-bg" onclick="if(event.target===this) closePathModal()">
     <div class="path-sheet">
       <div class="path-sheet-head">
@@ -766,8 +766,13 @@
 
   <script>
     /* =========================================================================
-       وحدة خريطة المسارات الخمسة للمعلم (V3 — متطابقة 100% مع V2 Pro والجواز V3.11)
+       وحدة خرائط المسارات المعتمدة للمعلم (V4 — متطابقة 100% مع V2 Pro V4.5 والجواز V3.12)
+       - أبحاث التجويد في الأعلى، وأوجه مصحف المدينة النبوية أسفلها
+       - فصل مسارات التأسيس الثلاثة: جزء عمّ (23 وجهاً + 7 أبحاث) | جزء تبارك (20 وجهاً + 8 أبحاث) | جزء المجادلة (20 وجهاً + 7 أبحاث)
+       - ميزة اختيار اتجاه تلاوة جزء عمّ (من النبأ ⟵ الناس أو من الناس ⟵ النبأ)
        ========================================================================= */
+    const PM_VALID_TRACKS = ['rashidi', 'tasis_amma', 'tasis_tabarak', 'tasis_mujadala', 'tilawah', 'hifz', 'tajweed'];
+
     const PM_JUZ_NAMES = [
       'الم','سيقول','تلك الرسل','لن تنالوا','والمحصنات',
       'لا يحب الله','وإذا سمعوا','ولو أننا','قال الملأ','واعلموا',
@@ -776,6 +781,7 @@
       'اتل ما أوحي','ومن يقنت','وما لي','فمن أظلم','إليه يرد',
       'حم','قال فما خطبكم','قد سمع الله','تبارك الذي','عمّ يتساءلون'
     ];
+
     const PM_RASHIDI = [
       { id:'r1', num:1, title:'الحروف الهجائية' }, { id:'r2', num:2, title:'أشكال الحروف' },
       { id:'r3', num:3, title:'حركة الفتحة' }, { id:'r4', num:4, title:'حركة الكسرة' },
@@ -786,6 +792,7 @@
       { id:'r13', num:13, title:'همزة الوصل والقطع' }, { id:'r14', num:14, title:'التاء المربوطة والمفتوحة' },
       { id:'r15', num:15, title:'القراءة المسترسلة' }, { id:'r16', num:16, title:'الاختبار الختامي' }
     ];
+
     const PM_TAJWEED = [
       { id:'t1', num:1, stage:1, title:'المقدمة ومبادئ التجويد' },
       { id:'t2', num:2, stage:1, title:'الاستعاذة والبسملة' },
@@ -810,20 +817,97 @@
       { id:'t21', num:21, stage:3, title:'هاء الكناية والرسم العثماني' },
       { id:'t22', num:22, stage:3, title:'كلمات خاصة برواية حفص' }
     ];
-    const PM_TASIS_PARTS = [
-      { id:'p_amma', stage:1, juzNum:30, title:'تلاوة جزء عمّ', range:'الأبحاث 1–7' },
-      { id:'p_tabarak', stage:2, juzNum:29, title:'تلاوة جزء تبارك', range:'الأبحاث 8–15' },
-      { id:'p_qadsamia', stage:3, juzNum:28, title:'تلاوة جزء قد سمع', range:'الأبحاث 16–22' }
-    ];
-    const PM_TRACK_META = {
-      rashidi: { name:'الجزء الرشيدي (16 محطة)', total:16, unit:'محطة', icon:'📖' },
-      tasis:   { name:'التأسيس لختمة الضبط (عمّ•تبارك•قد سمع + التجويد)', total:25, unit:'وحدة', icon:'🌱' },
-      tilawah: { name:'ختمة الضبط والإتقان (60 حزباً)', total:60, unit:'حزباً', icon:'📜' },
-      hifz:    { name:'الحفّاظ — حفظ القرآن الكريم (30 جزءاً)', total:30, unit:'جزءاً', icon:'🕋' },
-      tajweed: { name:'التجويد الخاص — كفاية المريد (22 بحثاً)', total:22, unit:'بحثاً', icon:'🎙️' }
+
+    // أوجه مصحف المدينة النبوية (الرسم العثماني — 15 سطراً) لأجزاء التأسيس الثلاثة
+    const PM_TASIS_PAGES = {
+      tasis_amma: [
+        { id:'p582', num:1,  page:582, surah:'النبأ' },
+        { id:'p583', num:2,  page:583, surah:'النبأ • النازعات' },
+        { id:'p584', num:3,  page:584, surah:'النازعات' },
+        { id:'p585', num:4,  page:585, surah:'عبس' },
+        { id:'p586', num:5,  page:586, surah:'التكوير' },
+        { id:'p587', num:6,  page:587, surah:'الانفطار • المطففين' },
+        { id:'p588', num:7,  page:588, surah:'المطففين' },
+        { id:'p589', num:8,  page:589, surah:'المطففين • الانشقاق' },
+        { id:'p590', num:9,  page:590, surah:'البروج' },
+        { id:'p591', num:10, page:591, surah:'الطارق • الأعلى' },
+        { id:'p592', num:11, page:592, surah:'الأعلى • الغاشية' },
+        { id:'p593', num:12, page:593, surah:'الفجر' },
+        { id:'p594', num:13, page:594, surah:'الفجر • البلد' },
+        { id:'p595', num:14, page:595, surah:'الشمس • الليل' },
+        { id:'p596', num:15, page:596, surah:'الليل • الضحى • الشرح' },
+        { id:'p597', num:16, page:597, surah:'التين • العلق' },
+        { id:'p598', num:17, page:598, surah:'القدر • البينة' },
+        { id:'p599', num:18, page:599, surah:'البينة • الزلزلة • العاديات' },
+        { id:'p600', num:19, page:600, surah:'العاديات • القارعة • التكاثر' },
+        { id:'p601', num:20, page:601, surah:'العصر • الهمزة • الفيل' },
+        { id:'p602', num:21, page:602, surah:'قريش • الماعون • الكوثر • الكافرون' },
+        { id:'p603', num:22, page:603, surah:'النصر • المسد • الإخلاص' },
+        { id:'p604', num:23, page:604, surah:'الفلق • الناس' }
+      ],
+      tasis_tabarak: [
+        { id:'p562', num:1,  page:562, surah:'الملك (1)' },
+        { id:'p563', num:2,  page:563, surah:'الملك (2)' },
+        { id:'p564', num:3,  page:564, surah:'الملك • القلم' },
+        { id:'p565', num:4,  page:565, surah:'القلم' },
+        { id:'p566', num:5,  page:566, surah:'القلم • الحاقة' },
+        { id:'p567', num:6,  page:567, surah:'الحاقة' },
+        { id:'p568', num:7,  page:568, surah:'الحاقة • المعارج' },
+        { id:'p569', num:8,  page:569, surah:'المعارج' },
+        { id:'p570', num:9,  page:570, surah:'المعارج • نوح' },
+        { id:'p571', num:10, page:571, surah:'نوح' },
+        { id:'p572', num:11, page:572, surah:'الجن (1)' },
+        { id:'p573', num:12, page:573, surah:'الجن (2)' },
+        { id:'p574', num:13, page:574, surah:'المزمل' },
+        { id:'p575', num:14, page:575, surah:'المزمل • المدثر' },
+        { id:'p576', num:15, page:576, surah:'المدثر' },
+        { id:'p577', num:16, page:577, surah:'المدثر • القيامة' },
+        { id:'p578', num:17, page:578, surah:'القيامة • الإنسان' },
+        { id:'p579', num:18, page:579, surah:'الإنسان' },
+        { id:'p580', num:19, page:580, surah:'الإنسان • المرسلات' },
+        { id:'p581', num:20, page:581, surah:'المرسلات' }
+      ],
+      tasis_mujadala: [
+        { id:'p542', num:1,  page:542, surah:'المجادلة (1)' },
+        { id:'p543', num:2,  page:543, surah:'المجادلة (2)' },
+        { id:'p544', num:3,  page:544, surah:'المجادلة (3)' },
+        { id:'p545', num:4,  page:545, surah:'المجادلة • الحشر' },
+        { id:'p546', num:5,  page:546, surah:'الحشر (1)' },
+        { id:'p547', num:6,  page:547, surah:'الحشر (2)' },
+        { id:'p548', num:7,  page:548, surah:'الحشر (3)' },
+        { id:'p549', num:8,  page:549, surah:'الممتحنة (1)' },
+        { id:'p550', num:9,  page:550, surah:'الممتحنة (2)' },
+        { id:'p551', num:10, page:551, surah:'الممتحنة • الصف' },
+        { id:'p552', num:11, page:552, surah:'الصف' },
+        { id:'p553', num:12, page:553, surah:'الجمعة' },
+        { id:'p554', num:13, page:554, surah:'الجمعة • المنافقون' },
+        { id:'p555', num:14, page:555, surah:'المنافقون' },
+        { id:'p556', num:15, page:556, surah:'التغابن (1)' },
+        { id:'p557', num:16, page:557, surah:'التغابن (2)' },
+        { id:'p558', num:17, page:558, surah:'الطلاق (1)' },
+        { id:'p559', num:18, page:559, surah:'الطلاق (2)' },
+        { id:'p560', num:19, page:560, surah:'التحريم (1)' },
+        { id:'p561', num:20, page:561, surah:'التحريم (2)' }
+      ]
     };
 
-    const pmState = { studentId: '', circleId: '', draft: null, trackOverride: '', hizbQuarter: 'q1' };
+    const PM_TASIS_TOPICS_SLICE = {
+      tasis_amma:     PM_TAJWEED.slice(0, 7),
+      tasis_tabarak:  PM_TAJWEED.slice(7, 15),
+      tasis_mujadala: PM_TAJWEED.slice(15, 22)
+    };
+
+    const PM_TRACK_META = {
+      rashidi:        { name:'الجزء الرشيدي (16 محطة)', total:16, unit:'محطة', icon:'📖' },
+      tasis_amma:     { name:'التأسيس — جزء عمّ (7 تجويد + 23 وجهاً)', total:30, unit:'وحدة', icon:'🌱' },
+      tasis_tabarak:  { name:'التأسيس — جزء تبارك (8 تجويد + 20 وجهاً)', total:28, unit:'وحدة', icon:'🌿' },
+      tasis_mujadala: { name:'التأسيس — جزء المجادلة (7 تجويد + 20 وجهاً)', total:27, unit:'وحدة', icon:'🌳' },
+      tilawah:        { name:'ختمة الضبط والإتقان (60 حزباً)', total:60, unit:'حزباً', icon:'📜' },
+      hifz:           { name:'الحفّاظ — حفظ القرآن الكريم (30 جزءاً)', total:30, unit:'جزءاً', icon:'🕋' },
+      tajweed:        { name:'التجويد الخاص — كفاية المريد (22 بحثاً)', total:22, unit:'بحثاً', icon:'🎙️' }
+    };
+
+    const pmState = { studentId: '', circleId: '', draft: null, hizbQuarter: 'q1' };
 
     function pmNormAr(s) {
       return String(s || '').replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[.,\/\\\-_:؛،«»"'()]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -832,7 +916,10 @@
       const comb = pmNormAr(`${track || ''} ${circleName || ''}`);
       if (!comb) return '';
       if (/رشيد|تهج|براعم العربيه/.test(comb)) return 'rashidi';
-      if (/تاسيس|(?:^|\s)(?:جزء\s+)?عم(?:\s|$)|تبارك|قد\s*سمع/.test(comb)) return 'tasis';
+      if (/مجادل|قد\s*سمع/.test(comb)) return 'tasis_mujadala';
+      if (/تبارك|الملك/.test(comb) && !/حفظ|حفاظ/.test(comb)) return 'tasis_tabarak';
+      if (/(?:^|\s)(?:جزء\s+)?عم(?:\s|$)|النبا/.test(comb) && !/حفظ|حفاظ/.test(comb)) return 'tasis_amma';
+      if (/تاسيس/.test(comb)) return 'tasis_amma';
       if (/ختم|ضبط|اتقان|تلاو|حزب|احزاب/.test(comb) && !/حفظ|حفاظ/.test(comb)) return 'tilawah';
       if (/حفاظ|حفظ/.test(comb)) return 'hifz';
       if (/تجويد|كفاي|مخارج|صفات/.test(comb)) return 'tajweed';
@@ -844,19 +931,26 @@
         trackType: src.trackType || 'auto',
         order: src.order === 'desc' ? 'desc' : 'asc',
         tilawahOrder: src.tilawahOrder === 'desc' ? 'desc' : 'asc',
+        ammaOrder: src.ammaOrder === 'desc' ? 'desc' : 'asc',
         juz: { ...(src.juz || {}) },
         rashidi: { ...(src.rashidi || {}) },
         tasisParts: { ...(src.tasisParts || {}) },
+        pages: { ...(src.pages || {}) },
         tajweed: { ...(src.tajweed || {}) },
         tilawah: { ...(src.tilawah || {}) },
         notes: src.notes || ''
       };
     }
     function pmResolveTrack(circle, st, draftMap) {
-      const valid = ['rashidi', 'tasis', 'tilawah', 'hifz', 'tajweed'];
       const dMap = draftMap || st.path_map;
-      if (dMap && valid.includes(dMap.trackType)) return dMap.trackType;
-      if (st.student_track && valid.includes(st.student_track)) return st.student_track;
+      if (dMap && PM_VALID_TRACKS.includes(dMap.trackType)) return dMap.trackType;
+      if (st.student_track && PM_VALID_TRACKS.includes(st.student_track)) return st.student_track;
+      // توافق رجعي مع القيمة القديمة 'tasis'
+      if ((dMap && dMap.trackType === 'tasis') || st.student_track === 'tasis') {
+        const fromCircle = pmInferTrack(circle.track, circle.circle_name);
+        if (['tasis_amma', 'tasis_tabarak', 'tasis_mujadala'].includes(fromCircle)) return fromCircle;
+        return 'tasis_amma';
+      }
       const inferredFromStu = pmInferTrack(st.student_track, '');
       if (inferredFromStu) return inferredFromStu;
       return pmInferTrack(circle.track, circle.circle_name) || 'unassigned';
@@ -865,9 +959,9 @@
       const map = pmEnsureMap(pm);
       let done = 0;
       if (trackType === 'rashidi') PM_RASHIDI.forEach(x => { if (Number(map.rashidi[x.id]) === 2) done++; });
-      else if (trackType === 'tasis') {
-        PM_TASIS_PARTS.forEach(p => { if (Number(map.tasisParts[p.id]) === 2) done++; });
-        PM_TAJWEED.forEach(t => { if (Number(map.tajweed[t.id]) === 2) done++; });
+      else if (PM_TASIS_PAGES[trackType]) {
+        PM_TASIS_TOPICS_SLICE[trackType].forEach(t => { if (Number(map.tajweed[t.id]) === 2) done++; });
+        PM_TASIS_PAGES[trackType].forEach(p => { if (Number(map.pages[p.id]) === 2) done++; });
       } else if (trackType === 'tajweed') PM_TAJWEED.forEach(t => { if (Number(map.tajweed[t.id]) === 2) done++; });
       else if (trackType === 'tilawah') { for (let i = 1; i <= 60; i++) if (Number(map.tilawah['h' + i]) === 2) done++; }
       else if (trackType === 'hifz') { for (let i = 1; i <= 30; i++) if (Number(map.juz[String(i)]) === 2) done++; }
@@ -889,7 +983,7 @@
       pmState.studentId = studentId;
       pmState.circleId = circle.circle_id;
       pmState.draft = pmEnsureMap(st.path_map);
-      if (st.student_track && pmState.draft.trackType === 'auto') {
+      if (st.student_track && PM_VALID_TRACKS.includes(st.student_track) && pmState.draft.trackType === 'auto') {
         pmState.draft.trackType = st.student_track;
       }
       pmState.hizbQuarter = 'q1';
@@ -906,9 +1000,14 @@
       renderPathModal();
     }
 
+    function pmSetAmmaOrder(ord) {
+      pmState.draft.ammaOrder = (ord === 'desc') ? 'desc' : 'asc';
+      renderPathModal();
+    }
+
     function pmCycle(kind, key) {
       const map = kind === 'rashidi' ? pmState.draft.rashidi
-                : (kind === 'tasisParts' ? pmState.draft.tasisParts
+                : (kind === 'pages' ? pmState.draft.pages
                 : (kind === 'tajweed' ? pmState.draft.tajweed
                 : (kind === 'tilawah' ? pmState.draft.tilawah : pmState.draft.juz)));
       map[String(key)] = ((Number(map[String(key)]) || 0) + 1) % 3;
@@ -945,41 +1044,54 @@
             <span style="font-size:11px;font-weight:800;">${v === 2 ? '✅ مُتقَن' : (v === 1 ? '⏳ قيد الإتقان' : '○ قادم')}</span>
           </button>`;
         }).join('')}</div>`;
-      } else if (tType === 'tasis') {
-        const stages = [
-          { title: '🌱 المرحلة 1: عمّ + التجويد (1–7)', list: PM_TAJWEED.slice(0, 7) },
-          { title: '⚖️ المرحلة 2: تبارك + التجويد (8–15)', list: PM_TAJWEED.slice(7, 15) },
-          { title: '👑 المرحلة 3: قد سمع + التجويد (16–22)', list: PM_TAJWEED.slice(15, 22) }
-        ];
+      } else if (PM_TASIS_PAGES[tType]) {
+        // أبحاث التجويد في الأعلى، وأوجه مصحف المدينة أسفلها
+        const topics = PM_TASIS_TOPICS_SLICE[tType];
+        const rawPages = PM_TASIS_PAGES[tType];
+        const isAmma = (tType === 'tasis_amma');
+        const orderedPages = (isAmma && pmState.draft.ammaOrder === 'desc') ? [...rawPages].reverse() : rawPages;
+        const topicsDone = topics.filter(t => Number(pmState.draft.tajweed[t.id]) === 2).length;
+        const pagesDone = rawPages.filter(p => Number(pmState.draft.pages[p.id]) === 2).length;
+        const partTitle = tType === 'tasis_amma' ? 'جزء عمّ (ص 582–604)'
+                        : (tType === 'tasis_tabarak' ? 'جزء تبارك (ص 562–581)' : 'جزء المجادلة (ص 542–561)');
+        const topicRange = tType === 'tasis_amma' ? '1–7' : (tType === 'tasis_tabarak' ? '8–15' : '16–22');
+
         gridHtml = `
-          <div style="font-size:12px;font-weight:900;color:var(--primary);margin-bottom:6px;">📖 الأجزاء التأسيسية الثلاثة (تلاوة على الحاضر):</div>
-          <div class="pm-grid-3" style="margin-bottom:10px;">
-            ${PM_TASIS_PARTS.map(p => {
-              const v = Number(pmState.draft.tasisParts[p.id]) || 0;
-              return `<button type="button" class="pm-tile st-${v}" onclick="pmCycle('tasisParts','${p.id}')">
-                <small style="color:var(--muted);font-weight:800;">جزء ${p.juzNum}</small>
-                <b style="font-size:12.5px;">${p.title}</b>
-                <small style="color:var(--muted);font-size:10px;">${p.range}</small>
-                <span style="font-size:11px;font-weight:800;">${v === 2 ? '✅ مُتقَن' : (v === 1 ? '⏳ جاري' : '○ قادم')}</span>
+          <div class="pm-stage-title" style="margin-top:2px;">
+            <span>🎙️ أبحاث التجويد المقررة للمرحلة (${topicRange})</span>
+            <span>${topicsDone}/${topics.length} مُتقَن</span>
+          </div>
+          <div class="pm-grid-2">
+            ${topics.map(t => {
+              const v = Number(pmState.draft.tajweed[t.id]) || 0;
+              return `<button type="button" class="pm-tile st-${v}" onclick="pmCycle('tajweed','${t.id}')">
+                <small style="color:var(--muted);font-weight:800;">بحث ${t.num}</small>
+                <b style="font-size:12px;">${t.title}</b>
+                <span style="font-size:10.8px;font-weight:800;">${v === 2 ? '✅ مُتقَن' : (v === 1 ? '⏳ قيد الإتقان' : '○ قادم')}</span>
               </button>`;
             }).join('')}
           </div>
-          ${stages.map(sg => `
-            <div class="pm-stage-title">
-              <span>${sg.title}</span>
-              <span>${sg.list.filter(t => Number(pmState.draft.tajweed[t.id]) === 2).length}/${sg.list.length}</span>
-            </div>
-            <div class="pm-grid-2">
-              ${sg.list.map(t => {
-                const v = Number(pmState.draft.tajweed[t.id]) || 0;
-                return `<button type="button" class="pm-tile st-${v}" onclick="pmCycle('tajweed','${t.id}')">
-                  <small style="color:var(--muted);font-weight:800;">بحث ${t.num}</small>
-                  <b style="font-size:12px;">${t.title}</b>
-                  <span style="font-size:10.8px;font-weight:800;">${v === 2 ? '✅ مُتقَن' : (v === 1 ? '⏳ جاري' : '○ قادم')}</span>
-                </button>`;
-              }).join('')}
-            </div>
-          `).join('')}
+
+          <div class="pm-stage-title">
+            <span>📖 أوجه التلاوة — ${partTitle}</span>
+            <span>${pagesDone}/${rawPages.length} وجهاً</span>
+          </div>
+          ${isAmma ? `
+            <div class="pm-q-bar">
+              <button type="button" class="pm-q-btn ${pmState.draft.ammaOrder !== 'desc' ? 'active' : ''}" onclick="pmSetAmmaOrder('asc')">📖 من النبأ ⟵ الناس (ص 582→604)</button>
+              <button type="button" class="pm-q-btn ${pmState.draft.ammaOrder === 'desc' ? 'active' : ''}" onclick="pmSetAmmaOrder('desc')">📖 من الناس ⟵ النبأ (ص 604→582)</button>
+            </div>` : ''}
+          <div class="pm-grid-3">
+            ${orderedPages.map((p, idx) => {
+              const v = Number(pmState.draft.pages[p.id]) || 0;
+              const dispNum = idx + 1;
+              return `<button type="button" class="pm-tile st-${v}" onclick="pmCycle('pages','${p.id}')">
+                <small style="color:var(--muted);font-weight:800;">الوجه ${dispNum} • ص ${p.page}</small>
+                <b style="font-size:11.6px;line-height:1.35;">${p.surah}</b>
+                <span style="font-size:10.5px;font-weight:800;">${v === 2 ? '✅ مُتقَن' : (v === 1 ? '⏳ جاري' : '○ قادم')}</span>
+              </button>`;
+            }).join('')}
+          </div>
         `;
       } else if (tType === 'tajweed') {
         gridHtml = `<div class="pm-grid-2">${PM_TAJWEED.map(t => {
@@ -1035,7 +1147,9 @@
           <select class="inp" onchange="pmSetTrack(this.value)">
             <option value="auto" ${pmState.draft.trackType === 'auto' ? 'selected' : ''}>✨ مسار الحلقة التلقائي (${escHtml(circle.track || circle.circle_name)})</option>
             <option value="rashidi" ${pmState.draft.trackType === 'rashidi' ? 'selected' : ''}>📖 الجزء الرشيدي لتعليم قواعد القراءة العربية السليمة (16 محطة)</option>
-            <option value="tasis" ${pmState.draft.trackType === 'tasis' ? 'selected' : ''}>🌱 التأسيس لختمة الضبط (عمّ•تبارك•قد سمع + 22 بحثاً)</option>
+            <option value="tasis_amma" ${pmState.draft.trackType === 'tasis_amma' ? 'selected' : ''}>🌱 التأسيس — جزء عمّ (7 أبحاث تجويد + 23 وجهاً)</option>
+            <option value="tasis_tabarak" ${pmState.draft.trackType === 'tasis_tabarak' ? 'selected' : ''}>🌿 التأسيس — جزء تبارك (8 أبحاث تجويد + 20 وجهاً)</option>
+            <option value="tasis_mujadala" ${pmState.draft.trackType === 'tasis_mujadala' ? 'selected' : ''}>🌳 التأسيس — جزء المجادلة (7 أبحاث تجويد + 20 وجهاً)</option>
             <option value="tilawah" ${pmState.draft.trackType === 'tilawah' ? 'selected' : ''}>📜 ختمة الضبط والإتقان (60 حزباً)</option>
             <option value="hifz" ${pmState.draft.trackType === 'hifz' ? 'selected' : ''}>🕋 الحفّاظ — حفظ القرآن الكريم من البقرة (30 جزءاً)</option>
             <option value="tajweed" ${pmState.draft.trackType === 'tajweed' ? 'selected' : ''}>🎙️ التجويد الخاص — كفاية المريد (22 بحثاً)</option>
@@ -1051,13 +1165,16 @@
       btn.disabled = true; btn.textContent = '⏳ جاري الحفظ في غوغل شيت...';
 
       try {
+        const { circle } = getActiveForm();
+        const stCur = circle.students.find(x => x.student_id === pmState.studentId);
+        const effTrack = pmResolveTrack(circle, stCur || {}, pmState.draft);
         const payload = {
           action: 'updateStudentPath',
           teacher_id: appState.teacherId,
           circle_id: pmState.circleId,
           student_id: pmState.studentId,
-          student_track: pmState.draft.trackType === 'auto' ? '' : pmState.draft.trackType,
-          path_map: pmState.draft
+          student_track: PM_VALID_TRACKS.includes(effTrack) ? effTrack : '',
+          path_map: { ...pmState.draft, trackType: PM_VALID_TRACKS.includes(effTrack) ? effTrack : pmState.draft.trackType }
         };
         const res = await fetch(API_URL, {
           method: 'POST',
@@ -1067,12 +1184,9 @@
         const data = await res.json();
         if (!data.ok) throw new Error(data.message || 'تعذر الحفظ');
 
-        // تحديث النسخة المحلية في الذاكرة دون فقدان بيانات التقرير اليومي غير المحفوظة بعد
-        const { circle } = getActiveForm();
-        const st = circle.students.find(x => x.student_id === pmState.studentId);
-        if (st) {
-          st.path_map = data.path_map || pmState.draft;
-          if (pmState.draft.trackType !== 'auto') st.student_track = pmState.draft.trackType;
+        if (stCur) {
+          stCur.path_map = data.path_map || pmState.draft;
+          if (PM_VALID_TRACKS.includes(effTrack)) stCur.student_track = effTrack;
         }
         closePathModal();
         renderApp();
